@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EDGE Elevator – Spring Buffer Stroke Calculator</title>
+  <style>
+    :root {
+      --brand:       #1a3a5c;
+      --brand-light: #2d6a9f;
+      --accent:      #e87722;
+      --bg:          #f4f6f9;
+      --card:        #ffffff;
+      --border:      #d0d7e2;
+      --text:        #1e2a3a;
+      --muted:       #6b7a90;
+      --pass:        #1b7f4a;
+      --pass-bg:     #e6f4ee;
+      --fail:        #c0392b;
+      --fail-bg:     #fdecea;
+      --warn:        #b45309;
+      --warn-bg:     #fef3cd;
+      --radius:      8px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+    }
+
+    header {
+      background: var(--brand);
+      color: #fff;
+      padding: 18px 28px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; letter-spacing: .02em; }
+    header p  { font-size: .8rem; opacity: .75; margin-top: 2px; }
+
+    .unit-toggle {
+      display: flex;
+      background: rgba(255,255,255,.15);
+      border-radius: 20px;
+      padding: 3px;
+      gap: 3px;
+    }
+    .unit-toggle button {
+      background: none;
+      border: none;
+      color: rgba(255,255,255,.7);
+      font-size: .82rem;
+      font-weight: 600;
+      padding: 5px 16px;
+      border-radius: 18px;
+      cursor: pointer;
+      transition: all .2s;
+    }
+    .unit-toggle button.active {
+      background: #fff;
+      color: var(--brand);
+    }
+
+    main {
+      max-width: 880px;
+      margin: 28px auto;
+      padding: 0 16px 40px;
+      display: grid;
+      gap: 20px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-header {
+      background: var(--brand);
+      color: #fff;
+      padding: 11px 20px;
+      font-size: .88rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .card-header .icon { font-size: 1.1rem; }
+    .card-body { padding: 20px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+    @media (max-width: 600px) {
+      .grid-2, .grid-3 { grid-template-columns: 1fr; }
+    }
+
+    label { display: block; font-size: .82rem; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    label span.req { color: var(--accent); }
+    label span.opt { font-weight: 400; font-style: italic; }
+
+    input[type="number"], select {
+      width: 100%;
+      padding: 9px 12px;
+      border: 1.5px solid var(--border);
+      border-radius: 6px;
+      font-size: .95rem;
+      color: var(--text);
+      background: #fafbfd;
+      transition: border-color .2s;
+      -moz-appearance: textfield;
+    }
+    input[type="number"]::-webkit-outer-spin-button,
+    input[type="number"]::-webkit-inner-spin-button { -webkit-appearance: none; }
+    input[type="number"]:focus, select:focus {
+      outline: none;
+      border-color: var(--brand-light);
+      background: #fff;
+    }
+    .input-hint { font-size: .75rem; color: var(--muted); margin-top: 4px; }
+
+    .input-group { position: relative; }
+    .input-unit {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-size: .78rem;
+      color: var(--muted);
+      pointer-events: none;
+      background: #fafbfd;
+      padding: 0 2px;
+    }
+    .input-group input { padding-right: 46px; }
+
+    /* Results section */
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 14px;
+    }
+
+    .result-tile {
+      border-radius: 8px;
+      padding: 14px 16px;
+      border: 1.5px solid var(--border);
+    }
+    .result-tile .tile-label {
+      font-size: .73rem;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: .05em;
+      margin-bottom: 6px;
+    }
+    .result-tile .tile-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--brand);
+      line-height: 1.1;
+    }
+    .result-tile .tile-sub {
+      font-size: .75rem;
+      color: var(--muted);
+      margin-top: 3px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 12px;
+      border-radius: 20px;
+      font-size: .8rem;
+      font-weight: 700;
+    }
+    .badge.pass  { background: var(--pass-bg);  color: var(--pass); }
+    .badge.fail  { background: var(--fail-bg);  color: var(--fail); }
+    .badge.warn  { background: var(--warn-bg);  color: var(--warn); }
+    .badge.neutral { background: #e8ecf2; color: var(--brand); }
+
+    .status-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      border: 1.5px solid var(--border);
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .status-row .sr-label  { font-size: .85rem; font-weight: 600; }
+    .status-row .sr-detail { font-size: .76rem; color: var(--muted); margin-top: 2px; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 16px 0; }
+
+    .code-ref {
+      font-size: .74rem;
+      color: var(--muted);
+      background: #f0f4f8;
+      border-left: 3px solid var(--brand-light);
+      padding: 7px 10px;
+      border-radius: 0 6px 6px 0;
+      margin-top: 14px;
+    }
+    .code-ref strong { color: var(--brand); }
+
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: .83rem;
+    }
+    th {
+      background: var(--brand);
+      color: #fff;
+      padding: 8px 12px;
+      text-align: left;
+      font-weight: 600;
+    }
+    td { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+    tr.highlight { background: #fffbe6; font-weight: 700; }
+    tr.highlight td { color: var(--brand); }
+    tr:last-child td { border-bottom: none; }
+
+    .calc-btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 12px 32px;
+      font-size: 1rem;
+      font-weight: 700;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background .2s, transform .1s;
+      width: 100%;
+      margin-top: 8px;
+      letter-spacing: .03em;
+    }
+    .calc-btn:hover  { background: #c8651a; }
+    .calc-btn:active { transform: scale(.98); }
+
+    .footer-note {
+      font-size: .73rem;
+      color: var(--muted);
+      text-align: center;
+      margin-top: 8px;
+    }
+
+    #results { display: none; }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>⚙️ Spring Buffer Stroke Calculator</h1>
+    <p>EDGE Elevator Products · ASME A17.1-2016 / CSA B44-16</p>
+  </div>
+  <div class="unit-toggle">
+    <button id="btn-imp" class="active" onclick="setUnits('imperial')">Imperial</button>
+    <button id="btn-met" onclick="setUnits('metric')">Metric</button>
+  </div>
+</header>
+
+<main>
+
+  <!-- INPUTS -->
+  <div class="card">
+    <div class="card-header"><span class="icon">📋</span> Job Parameters</div>
+    <div class="card-body">
+      <div class="grid-3" style="margin-bottom:16px;">
+        <div>
+          <label>Rated Car Speed <span class="req">*</span></label>
+          <div class="input-group">
+            <input type="number" id="speed" min="0" step="1" placeholder="e.g. 100" />
+            <span class="input-unit" id="unit-speed">fpm</span>
+          </div>
+          <div class="input-hint">Max 200 fpm for spring buffers</div>
+        </div>
+        <div>
+          <label>Rated Capacity <span class="req">*</span></label>
+          <div class="input-group">
+            <input type="number" id="capacity" min="0" step="50" placeholder="e.g. 2500" />
+            <span class="input-unit" id="unit-cap">lbs</span>
+          </div>
+          <div class="input-hint">Car rated load</div>
+        </div>
+        <div>
+          <label>Car Weight (unladen) <span class="opt">(opt)</span></label>
+          <div class="input-group">
+            <input type="number" id="carweight" min="0" step="50" placeholder="e.g. 2000" />
+            <span class="input-unit" id="unit-cw">lbs</span>
+          </div>
+          <div class="input-hint">Needed for load rating calc</div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <p style="font-size:.82rem;color:var(--muted);margin-bottom:14px;font-weight:600;">BUFFER STAND DIMENSIONS — fill in what you have to calculate stroke</p>
+
+      <div class="grid-3">
+        <div>
+          <label>Overall Stand Height (extended) <span class="req">*</span></label>
+          <div class="input-group">
+            <input type="number" id="standHeight" min="0" step="0.25" placeholder="e.g. 18" />
+            <span class="input-unit" id="unit-h">in</span>
+          </div>
+          <div class="input-hint">Floor to top of spring, unloaded</div>
+        </div>
+        <div>
+          <label>Stand Base / Fixed Height <span class="opt">(opt)</span></label>
+          <div class="input-group">
+            <input type="number" id="baseHeight" min="0" step="0.25" placeholder="e.g. 6" />
+            <span class="input-unit" id="unit-bh">in</span>
+          </div>
+          <div class="input-hint">Non-spring portion of stand</div>
+        </div>
+        <div>
+          <label>Spring Solid Height <span class="opt">(opt)</span></label>
+          <div class="input-group">
+            <input type="number" id="solidHeight" min="0" step="0.25" placeholder="e.g. 5" />
+            <span class="input-unit" id="unit-sh">in</span>
+          </div>
+          <div class="input-hint">Height when fully compressed</div>
+        </div>
+      </div>
+
+      <div class="grid-2" style="margin-top:16px;">
+        <div>
+          <label>Actual Spring Stroke (if known) <span class="opt">(opt)</span></label>
+          <div class="input-group">
+            <input type="number" id="knownStroke" min="0" step="0.125" placeholder="e.g. 4.0" />
+            <span class="input-unit" id="unit-ks">in</span>
+          </div>
+          <div class="input-hint">Enter directly from spring data sheet to skip calculation</div>
+        </div>
+        <div>
+          <label>Number of Springs</label>
+          <input type="number" id="numSprings" min="1" step="1" placeholder="1" value="1" />
+          <div class="input-hint">Total springs per buffer assembly</div>
+        </div>
+      </div>
+
+      <button class="calc-btn" onclick="calculate()">Calculate →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="results">
+
+    <!-- Compliance summary -->
+    <div class="card">
+      <div class="card-header"><span class="icon">✅</span> Code Compliance Summary</div>
+      <div class="card-body">
+        <div id="status-rows"></div>
+        <div class="code-ref" id="code-ref-main"></div>
+      </div>
+    </div>
+
+    <!-- Stroke details -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📐</span> Stroke Analysis</div>
+      <div class="card-body">
+        <div class="results-grid" id="stroke-tiles"></div>
+        <hr class="divider" />
+        <div class="code-ref">
+          <strong>ASME A17.1-2016 Table 2.22.3.1 — Minimum Spring Buffer Strokes:</strong><br>
+          ≤ 100 fpm (0.5 m/s): <strong>1.5 in (38 mm)</strong> &nbsp;|&nbsp;
+          101–150 fpm: <strong>2.5 in (63 mm)</strong> &nbsp;|&nbsp;
+          151–200 fpm: <strong>4.0 in (100 mm)</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Load ratings -->
+    <div class="card" id="load-card">
+      <div class="card-header"><span class="icon">⚖️</span> Load Rating Requirements <span style="font-weight:400;text-transform:none;font-size:.78rem;letter-spacing:0;">&nbsp;§2.22.3.2</span></div>
+      <div class="card-body">
+        <div id="load-content"></div>
+      </div>
+    </div>
+
+    <!-- Code table -->
+    <div class="card">
+      <div class="card-header"><span class="icon">📖</span> ASME A17.1-2016 Table 2.22.3.1 — Full Reference</div>
+      <div class="card-body">
+        <div class="table-wrap">
+          <table id="ref-table"></table>
+        </div>
+        <div class="code-ref" style="margin-top:12px;">
+          <strong>§2.22.1.1.1</strong> Spring buffers or their equivalent shall be permitted to be used where the rated speed is <strong>not in excess of 1 m/s (200 ft/min)</strong>.<br>
+          <strong>§2.22.1.1.2</strong> Oil buffers or their equivalent shall be used where the rated speed is <strong>in excess of 1 m/s (200 ft/min)</strong>.
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /results -->
+
+  <div class="footer-note">
+    Reference: ASME A17.1-2016 / CSA B44-16 §2.22.3, Table 2.22.3.1 &nbsp;·&nbsp;
+    This tool is for engineering reference only. Always verify final designs against the applicable adopted code edition.
+  </div>
+
+</main>
+
+<script>
+// ─── Unit state ────────────────────────────────────────────────────
+let mode = 'imperial'; // 'imperial' | 'metric'
+
+function setUnits(u) {
+  mode = u;
+  document.getElementById('btn-imp').classList.toggle('active', u === 'imperial');
+  document.getElementById('btn-met').classList.toggle('active', u === 'metric');
+  const imp = u === 'imperial';
+  document.getElementById('unit-speed').textContent = imp ? 'fpm' : 'm/s';
+  document.getElementById('unit-cap').textContent   = imp ? 'lbs' : 'kg';
+  document.getElementById('unit-cw').textContent    = imp ? 'lbs' : 'kg';
+  document.getElementById('unit-h').textContent     = imp ? 'in'  : 'mm';
+  document.getElementById('unit-bh').textContent    = imp ? 'in'  : 'mm';
+  document.getElementById('unit-sh').textContent    = imp ? 'in'  : 'mm';
+  document.getElementById('unit-ks').textContent    = imp ? 'in'  : 'mm';
+  // hide results when units change
+  document.getElementById('results').style.display = 'none';
+}
+
+// ─── Code data ─────────────────────────────────────────────────────
+// Table 2.22.3.1 — entries: [maxSpeed_fpm, minStroke_in, minStroke_mm, label]
+const SPRING_TABLE = [
+  [100,  1.5, 38,  '≤ 100'],
+  [150,  2.5, 63,  '101–150'],
+  [200,  4.0, 100, '151–200'],
+];
+const MAX_SPRING_SPEED_FPM = 200; // §2.22.1.1.1
+
+function toFpm(val) {
+  return mode === 'imperial' ? val : val * 196.85; // m/s → fpm
+}
+function toLbs(val) {
+  return mode === 'imperial' ? val : val * 2.20462; // kg → lbs
+}
+function toIn(val) {
+  return mode === 'imperial' ? val : val / 25.4; // mm → in
+}
+
+function fmtStroke(inches) {
+  if (mode === 'imperial') return inches.toFixed(4) + ' in';
+  return (inches * 25.4).toFixed(1) + ' mm';
+}
+function fmtLoad(lbs) {
+  if (mode === 'imperial') return lbs.toLocaleString(undefined,{maximumFractionDigits:0}) + ' lbs';
+  return (lbs / 2.20462).toLocaleString(undefined,{maximumFractionDigits:0}) + ' kg';
+}
+function fmtHeight(inches) {
+  if (mode === 'imperial') return inches.toFixed(3) + ' in';
+  return (inches * 25.4).toFixed(1) + ' mm';
+}
+
+// ─── Lookup minimum stroke ─────────────────────────────────────────
+function getMinStroke(fpm) {
+  for (let [maxFpm, minIn] of SPRING_TABLE) {
+    if (fpm <= maxFpm) return minIn;
+  }
+  return null; // over speed limit
+}
+
+// ─── Badge HTML ────────────────────────────────────────────────────
+function badge(type, text) {
+  const icons = { pass: '✔', fail: '✖', warn: '⚠', neutral: 'ℹ' };
+  return `<span class="badge ${type}">${icons[type]} ${text}</span>`;
+}
+
+// ─── Status row HTML ───────────────────────────────────────────────
+function statusRow(label, detail, badgeHtml) {
+  return `<div class="status-row">
+    <div><div class="sr-label">${label}</div><div class="sr-detail">${detail}</div></div>
+    <div style="flex-shrink:0">${badgeHtml}</div>
+  </div>`;
+}
+
+// ─── Tile HTML ─────────────────────────────────────────────────────
+function tile(label, value, sub) {
+  return `<div class="result-tile">
+    <div class="tile-label">${label}</div>
+    <div class="tile-value">${value}</div>
+    ${sub ? `<div class="tile-sub">${sub}</div>` : ''}
+  </div>`;
+}
+
+// ─── Main calculation ──────────────────────────────────────────────
+function calculate() {
+  const speedRaw    = parseFloat(document.getElementById('speed').value);
+  const capRaw      = parseFloat(document.getElementById('capacity').value);
+  const cwRaw       = parseFloat(document.getElementById('carweight').value);
+  const standRaw    = parseFloat(document.getElementById('standHeight').value);
+  const baseRaw     = parseFloat(document.getElementById('baseHeight').value);
+  const solidRaw    = parseFloat(document.getElementById('solidHeight').value);
+  const knownStroke = parseFloat(document.getElementById('knownStroke').value);
+  const numSprings  = parseInt(document.getElementById('numSprings').value) || 1;
+
+  if (isNaN(speedRaw) || isNaN(capRaw) || isNaN(standRaw)) {
+    alert('Please fill in at least Rated Speed, Rated Capacity, and Overall Stand Height.');
+    return;
+  }
+
+  // Convert to imperial working units
+  const speedFpm = toFpm(speedRaw);
+  const capLbs   = toLbs(capRaw);
+  const cwLbs    = isNaN(cwRaw) ? null : toLbs(cwRaw);
+  const standIn  = toIn(standRaw);
+  const baseIn   = isNaN(baseRaw)  ? null : toIn(baseRaw);
+  const solidIn  = isNaN(solidRaw) ? null : toIn(solidRaw);
+
+  // ── 1. Code-required minimum stroke ──
+  const minStrokeIn = getMinStroke(speedFpm);
+  const overSpeed   = speedFpm > MAX_SPRING_SPEED_FPM;
+
+  // ── 2. Determine actual spring stroke ──
+  // Priority: known stroke > calculated from dimensions
+  let actualStrokeIn = null;
+  let strokeSource   = '';
+
+  if (!isNaN(knownStroke) && knownStroke > 0) {
+    actualStrokeIn = toIn(knownStroke);
+    strokeSource = 'Entered directly from spring data';
+  } else if (baseIn !== null && solidIn !== null) {
+    const freeLength = standIn - baseIn;  // spring free length
+    actualStrokeIn   = freeLength - solidIn;
+    strokeSource = `Calculated: free length (${fmtHeight(freeLength)}) − solid height (${fmtHeight(solidIn)})`;
+  } else if (solidIn !== null) {
+    // Assume overall = spring free length (no base given)
+    actualStrokeIn = standIn - solidIn;
+    strokeSource = `Calculated: overall height − solid height (no base entered, assumed base = 0)`;
+  }
+
+  // ── 3. Load rating ──
+  let loadTotal = cwLbs !== null ? cwLbs + capLbs : null;
+  let twoX  = loadTotal !== null ? 2 * loadTotal : null;
+  let threeX = loadTotal !== null ? 3 * loadTotal : null;
+
+  // ── 4. Build UI ──
+  document.getElementById('results').style.display = 'block';
+  document.getElementById('results').scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+  // — Status rows —
+  let rows = '';
+
+  // Speed compliance
+  if (overSpeed) {
+    rows += statusRow(
+      'Speed Compliance — §2.22.1.1',
+      `Rated speed ${speedFpm.toFixed(0)} fpm exceeds 200 fpm. Spring buffers are NOT permitted. Oil buffers required per §2.22.1.1.2.`,
+      badge('fail', 'Spring Buffer NOT Permitted')
+    );
+  } else {
+    rows += statusRow(
+      'Speed Compliance — §2.22.1.1.1',
+      `Rated speed ${speedFpm.toFixed(0)} fpm ≤ 200 fpm. Spring buffers are permitted.`,
+      badge('pass', 'Spring Buffer Permitted')
+    );
+  }
+
+  // Stroke compliance
+  if (actualStrokeIn !== null && minStrokeIn !== null && !overSpeed) {
+    const passes = actualStrokeIn >= minStrokeIn;
+    rows += statusRow(
+      'Stroke Compliance — §2.22.3.1 & Table 2.22.3.1',
+      passes
+        ? `Actual stroke ${fmtStroke(actualStrokeIn)} ≥ required ${fmtStroke(minStrokeIn)}.`
+        : `Actual stroke ${fmtStroke(actualStrokeIn)} is LESS than the required ${fmtStroke(minStrokeIn)}. The spring does not meet code.`,
+      passes ? badge('pass', 'Stroke Passes') : badge('fail', 'Stroke FAILS')
+    );
+  } else if (minStrokeIn !== null && !overSpeed) {
+    rows += statusRow(
+      'Stroke Compliance — §2.22.3.1 & Table 2.22.3.1',
+      `Minimum required stroke is ${fmtStroke(minStrokeIn)}. Enter spring solid height or direct stroke to check actual compliance.`,
+      badge('warn', 'Enter Stroke Data')
+    );
+  }
+
+  // Solid height check
+  if (actualStrokeIn !== null && actualStrokeIn <= 0) {
+    rows += statusRow(
+      'Spring Geometry Warning',
+      'Calculated stroke is zero or negative. Check that your solid height is less than the free length of the spring.',
+      badge('fail', 'Check Dimensions')
+    );
+  }
+
+  document.getElementById('status-rows').innerHTML = rows;
+  document.getElementById('code-ref-main').innerHTML =
+    `<strong>ASME A17.1-2016</strong> §2.22.1.1.1 (spring buffer speed limit) · §2.22.3.1 (stroke requirement) · Table 2.22.3.1 (minimum strokes)`;
+
+  // — Stroke tiles —
+  const speedLabel = mode === 'imperial'
+    ? `${speedFpm.toFixed(0)} fpm`
+    : `${speedRaw.toFixed(2)} m/s (${speedFpm.toFixed(0)} fpm)`;
+
+  let tiles = '';
+  tiles += tile('Rated Speed', speedLabel, overSpeed ? '⚠ Exceeds spring buffer limit' : 'Within spring buffer limit');
+  tiles += tile('Min. Stroke Required', minStrokeIn ? fmtStroke(minStrokeIn) : '—', minStrokeIn ? 'Per Table 2.22.3.1' : 'Over speed limit');
+
+  // Free length and stroke details
+  if (baseIn !== null) {
+    const fl = standIn - baseIn;
+    tiles += tile('Spring Free Length', fmtHeight(fl), `Overall ${fmtHeight(standIn)} − Base ${fmtHeight(baseIn)}`);
+  } else {
+    tiles += tile('Overall Stand Height', fmtHeight(standIn), 'Enter base height to get free length');
+  }
+
+  if (actualStrokeIn !== null && actualStrokeIn > 0) {
+    const color = (!overSpeed && minStrokeIn && actualStrokeIn >= minStrokeIn)
+      ? 'color:var(--pass)'
+      : 'color:var(--fail)';
+    tiles += `<div class="result-tile">
+      <div class="tile-label">Actual Spring Stroke</div>
+      <div class="tile-value" style="${color}">${fmtStroke(actualStrokeIn)}</div>
+      <div class="tile-sub">${strokeSource}</div>
+    </div>`;
+
+    if (minStrokeIn) {
+      const margin = actualStrokeIn - minStrokeIn;
+      tiles += tile(
+        margin >= 0 ? 'Margin Above Minimum' : 'Shortfall Below Minimum',
+        (margin >= 0 ? '+' : '') + fmtStroke(margin),
+        margin >= 0 ? 'Excess stroke beyond code minimum' : 'Additional stroke needed to pass'
+      );
+    }
+  } else if (actualStrokeIn !== null && actualStrokeIn <= 0) {
+    tiles += tile('Actual Spring Stroke', '⚠ Invalid', 'Solid height ≥ free length');
+  } else {
+    tiles += tile('Actual Spring Stroke', '—', 'Enter solid height or direct stroke');
+  }
+
+  document.getElementById('stroke-tiles').innerHTML = tiles;
+
+  // — Load rating —
+  let loadHtml = '';
+  if (loadTotal !== null) {
+    loadHtml = `
+      <div class="results-grid" style="margin-bottom:14px;">
+        <div class="result-tile">
+          <div class="tile-label">Car + Rated Load</div>
+          <div class="tile-value">${fmtLoad(loadTotal)}</div>
+          <div class="tile-sub">${fmtLoad(cwLbs)} car + ${fmtLoad(capLbs)} load</div>
+        </div>
+        <div class="result-tile">
+          <div class="tile-label">2× — Must NOT go solid below</div>
+          <div class="tile-value" style="color:var(--pass)">${fmtLoad(twoX)}</div>
+          <div class="tile-sub">§2.22.3.2.1 — must support without compressing solid</div>
+        </div>
+        <div class="result-tile">
+          <div class="tile-label">3× — Must go solid by</div>
+          <div class="tile-value" style="color:var(--accent)">${fmtLoad(threeX)}</div>
+          <div class="tile-sub">§2.22.3.2.2 — must be compressed solid at this load</div>
+        </div>
+      </div>
+      <div class="code-ref">
+        <strong>§2.22.3.2.1</strong> Buffer shall support, <em>without being compressed solid</em>, a static load ≥ <strong>2×</strong> (car + rated load).<br>
+        <strong>§2.22.3.2.2</strong> Buffer shall be compressed solid (or to fixed stop) at a static load of <strong>3×</strong> (car + rated load).<br>
+        <strong>§2.22.3.2.3</strong> If space below hoistway is not permanently secured against access, the 2× load rating must be increased per §2.6.1(b) and §2.6.2.
+      </div>`;
+  } else {
+    loadHtml = `<p style="color:var(--muted);font-size:.88rem;">Enter Car Weight (unladen) to calculate 2× and 3× load rating thresholds per §2.22.3.2.</p>`;
+  }
+  document.getElementById('load-content').innerHTML = loadHtml;
+
+  // — Reference table —
+  let rowsHtml = `<tr><th>Rated Car Speed</th><th>Min. Stroke (Imperial)</th><th>Min. Stroke (Metric)</th></tr>`;
+  for (let [maxFpm, minIn, minMm, lbl] of SPRING_TABLE) {
+    const isMatch = !overSpeed && speedFpm > (maxFpm === 100 ? 0 : (maxFpm === 150 ? 100 : 150)) && speedFpm <= maxFpm;
+    const cl = isMatch ? ' class="highlight"' : '';
+    rowsHtml += `<tr${cl}>
+      <td>${lbl} fpm</td>
+      <td>${minIn} in${isMatch ? ' ← your speed' : ''}</td>
+      <td>${minMm} mm</td>
+    </tr>`;
+  }
+  document.getElementById('ref-table').innerHTML = rowsHtml;
+
+  // Show load card always
+  document.getElementById('load-card').style.display = '';
+}
+</script>
+</body>
+</html>
